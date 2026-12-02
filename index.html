@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maqueta 3D · Región de O'Higgins</title>
+<meta name="description" content="Visor 3D de la maqueta impresa de la Región de O'Higgins: 200 × 136 cm, 88 piezas, con capas proyectadas.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Source+Sans+3:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #121a20; color: #e8eef2; font-family: 'Source Sans 3', sans-serif; }
+  body { display: flex; flex-direction: column; min-height: 100%; }
+  header { padding: 20px 24px 12px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 8px 24px; }
+  .eyebrow { font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: #7cc4e3; font-weight: 600; }
+  h1 { margin: 4px 0 0; font-family: 'Barlow Condensed', sans-serif; font-size: clamp(28px, 4vw, 40px); font-weight: 700; line-height: 1.05; }
+  .hint { font-size: 14px; color: #9fb0bc; }
+  main { flex: 1; display: flex; flex-wrap: wrap; gap: 20px; padding: 0 24px 20px; min-height: 0; }
+  .vista { flex: 999 1 600px; min-width: 0; position: relative; border-radius: 10px; overflow: hidden; background: #1b2229; min-height: 420px; height: calc(100vh - 150px); }
+  canvas { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+  .carga { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #9fb0bc; font-size: 16px; }
+  aside { flex: 1 1 300px; max-width: 420px; display: flex; flex-direction: column; gap: 16px; }
+  h2 { margin: 0 0 8px; font-family: 'Barlow Condensed', sans-serif; font-size: 18px; font-weight: 600; color: #9fd0e6; letter-spacing: .02em; }
+  .grupo { display: flex; flex-direction: column; gap: 8px; }
+  .rejilla { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  button { font: 500 15px 'Source Sans 3', sans-serif; padding: 10px 12px; min-height: 44px; border-radius: 7px; border: 1px solid #3a4a57; background: #1e2a33; color: #dbe4ea; cursor: pointer; text-align: left; }
+  button:hover { border-color: #7cc4e3; }
+  button:focus-visible { outline: 2px solid #7cc4e3; outline-offset: 2px; }
+  button[aria-pressed="true"] { background: #7cc4e3; color: #0f1a21; border-color: #7cc4e3; font-weight: 600; }
+  input[type=range] { width: 100%; }
+  .nota { font-size: 13.5px; color: #9fb0bc; line-height: 1.45; }
+  .datos { background: #1e2a33; border-radius: 8px; padding: 14px 16px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; }
+  .datos b { display: block; font-family: 'Barlow Condensed', sans-serif; font-size: 22px; color: #fff; font-weight: 600; }
+  .datos span { font-size: 13px; color: #9fb0bc; }
+  footer { padding: 0 24px 18px; font-size: 12.5px; color: #8496a3; line-height: 1.5; }
+  footer a { color: #7cc4e3; }
+  @media (max-width: 700px) { .vista { height: 60vh; } aside { max-width: none; } }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <div class="eyebrow">Fundación Anori · Maqueta 3D impresa</div>
+    <h1>Región de O'Higgins, 200 × 136 cm</h1>
+  </div>
+  <div class="hint">Arrastra para girar · Mayús + arrastrar (o dos dedos) para mover · rueda o pellizco para acercar</div>
+</header>
+<main>
+  <div class="vista">
+    <canvas id="cv" aria-label="Vista 3D interactiva de la maqueta de la Región de O'Higgins"></canvas>
+    <div class="carga" id="carga">Cargando relieve y texturas…</div>
+  </div>
+  <aside>
+    <div class="grupo">
+      <h2>Qué se proyecta</h2>
+      <button data-capa="sat" aria-pressed="true">Satélite color real (Sentinel-2, verano 2026)</button>
+      <button data-capa="hyp" aria-pressed="false">Altura con colores</button>
+      <button data-capa="rel" aria-pressed="false">Relieve sombreado</button>
+      <button data-capa="pla" aria-pressed="false">Sin proyección (PLA blanco)</button>
+    </div>
+    <div class="grupo">
+      <h2>Mostrar</h2>
+      <button data-tog="costuras" aria-pressed="true">Costuras de las 88 piezas</button>
+      <button data-tog="medidas" aria-pressed="true">Medidas</button>
+      <button data-tog="proyector" aria-pressed="false">Proyector y cono de luz</button>
+    </div>
+    <div class="grupo">
+      <h2>Vista</h2>
+      <div class="rejilla">
+        <button data-vista="persp">Perspectiva</button>
+        <button data-vista="cenital">Desde arriba</button>
+        <button data-vista="rasante">Rasante</button>
+        <button data-vista="costa">Desde la costa</button>
+        <button data-vista="proy">Con el proyector</button>
+      </div>
+    </div>
+    <div class="grupo">
+      <label for="ve"><h2 style="margin:0">Exageración vertical: <span id="veTxt">1,3×</span></h2></label>
+      <input id="ve" type="range" min="1" max="2.5" step="0.1" value="1.3">
+      <div class="nota">Las piezas impresas usan 1,3×. Altura máxima con esta exageración: <span id="hTxt">…</span></div>
+    </div>
+    <div class="datos">
+      <div><b>200 × 136 cm</b><span>tamaño armado</span></div>
+      <div><b>1:93.653</b><span>escala horizontal</span></div>
+      <div><b>88 piezas</b><span>hexágonos de 20 cm</span></div>
+      <div><b>11,4 kg</b><span>de PLA (15 % de relleno)</span></div>
+    </div>
+  </aside>
+</main>
+<footer>
+  Relieve: NASADEM (NASA JPL), 1″. Imagen: Sentinel-2 L2A, Copernicus/ESA, vía Microsoft Planetary Computer. Límite regional: capa Regional (codregion 6).
+  Visor hecho con <a href="https://threejs.org">three.js</a> (licencia MIT).
+</footer>
+
+<script src="three.min.js"></script>
+<script>
+(function () {
+  'use strict';
+  var T = window.THREE;
+  var D = 'datos/';
+  var st = { capa: 'sat', costuras: true, medidas: true, proyector: false, ve: 1.3 };
+  var cam = { th: 0.35, ph: 0.62, r: 3300, tx: 0, ty: 0, tz: 60 };
+  var cv = document.getElementById('cv'), box = cv.parentElement;
+  var R = new T.WebGLRenderer({ canvas: cv, antialias: true });
+  R.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  R.setClearColor(0x10161b);
+  var S = new T.Scene();
+  var C = new T.PerspectiveCamera(35, 1, 5, 30000);
+  S.add(new T.AmbientLight(0xffffff, 0.55));
+  var dl = new T.DirectionalLight(0xffffff, 0.9); dl.position.set(-1500, 2500, -800); S.add(dl);
+  var mesa = new T.Mesh(new T.PlaneGeometry(2600, 1900), new T.MeshLambertMaterial({ color: 0x3b3f44 }));
+  mesa.rotation.x = -Math.PI / 2; mesa.position.y = -0.6; S.add(mesa);
+
+  var pend = false;
+  function draw() { if (pend) return; pend = true; requestAnimationFrame(function () { pend = false; R.render(S, C); }); }
+  function resize() {
+    var w = box.clientWidth, h = box.clientHeight;
+    R.setSize(w, h, false); C.aspect = w / h;
+    if (w / h < 1.2) cam.r = Math.max(cam.r, 3300 * 1.3 / (w / h));
+    C.updateProjectionMatrix(); place(); draw();
+  }
+  function place() {
+    C.position.set(cam.tx + cam.r * Math.cos(cam.ph) * Math.sin(cam.th), cam.ty + cam.r * Math.sin(cam.ph), cam.tz + cam.r * Math.cos(cam.ph) * Math.cos(cam.th));
+    C.lookAt(cam.tx, cam.ty, cam.tz);
+  }
+
+  var L = new T.TextureLoader();
+  var tx = {
+    sat: L.load(D + 'tex_sat.jpg', draw), hyp: L.load(D + 'tex_altura.jpg', draw),
+    rel: L.load(D + 'tex_relieve.jpg', draw), seam: L.load(D + 'costuras.png', draw)
+  };
+
+  // etiquetas
+  function label(txt, color) {
+    var c = document.createElement('canvas'); c.width = 512; c.height = 128;
+    var s = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(c), depthTest: false, transparent: true }));
+    s.userData.c = c; s.userData.color = color || '#fff'; s.scale.set(400, 100, 1); s.renderOrder = 10;
+    setLabel(s, txt); return s;
+  }
+  function setLabel(s, txt) {
+    var c = s.userData.c, g = c.getContext('2d'); g.clearRect(0, 0, 512, 128);
+    g.font = '600 58px "Barlow Condensed", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.lineWidth = 10; g.strokeStyle = 'rgba(18,26,32,0.85)'; g.strokeText(txt, 256, 64);
+    g.fillStyle = s.userData.color; g.fillText(txt, 256, 64); s.material.map.needsUpdate = true;
+  }
+  function V(x, y, z) { return new T.Vector3(x, y, z); }
+  var med = new T.Group(), lm = new T.LineBasicMaterial({ color: 0x7cc4e3 }), hw = 1000, hh = 681;
+  function seg(g, a, b, m) { g.add(new T.Line(new T.BufferGeometry().setFromPoints([a, b]), m || lm)); }
+  seg(med, V(-hw, 2, hh + 70), V(hw, 2, hh + 70)); seg(med, V(-hw, 2, hh + 40), V(-hw, 2, hh + 100)); seg(med, V(hw, 2, hh + 40), V(hw, 2, hh + 100));
+  seg(med, V(-hw - 70, 2, -hh), V(-hw - 70, 2, hh)); seg(med, V(-hw - 100, 2, -hh), V(-hw - 40, 2, -hh)); seg(med, V(-hw - 100, 2, hh), V(-hw - 40, 2, hh));
+  var l1 = label('200 cm', '#9fd0e6'); l1.position.set(0, 40, hh + 140); med.add(l1);
+  var l2 = label('136 cm', '#9fd0e6'); l2.position.set(-hw - 230, 40, 0); med.add(l2);
+  var ln = label('N ↑'); ln.scale.set(400, 100, 1); ln.position.set(0, 40, -hh - 120); med.add(ln);
+  var hMark = new T.Line(new T.BufferGeometry().setFromPoints([V(0, 0, 0), V(0, 1, 0)]), new T.LineBasicMaterial({ color: 0xffc36b }));
+  var hLab = label('', '#ffc36b'); med.add(hMark); med.add(hLab); S.add(med);
+  var pr = new T.Group(), PH = 2900, pw = 1210, ph = 680;
+  var caja = new T.Mesh(new T.BoxGeometry(300, 110, 240), new T.MeshLambertMaterial({ color: 0xd9dee2 })); caja.position.set(0, PH + 55, 0); pr.add(caja);
+  var fm = new T.LineBasicMaterial({ color: 0xfff1b8, transparent: true, opacity: 0.6 });
+  [[-pw, -ph], [pw, -ph], [pw, ph], [-pw, ph]].forEach(function (p) { seg(pr, V(0, PH, 0), V(p[0], 1, p[1]), fm); });
+  pr.add(new T.LineLoop(new T.BufferGeometry().setFromPoints([V(-pw, 1, -ph), V(pw, 1, -ph), V(pw, 1, ph), V(-pw, 1, ph)]), fm));
+  var pl = label('proyector', '#fff1b8'); pl.position.set(0, PH + 230, 0); pr.add(pl);
+  pr.visible = false; S.add(pr);
+
+  // relieve
+  var geo, mat, hm, ins, hmax = 0;
+  var img = new Image();
+  img.onload = function () {
+    var w = img.width, h = img.height, c = document.createElement('canvas'); c.width = w; c.height = h;
+    var g = c.getContext('2d'); g.drawImage(img, 0, 0);
+    var d = g.getImageData(0, 0, w, h).data;
+    hm = new Float32Array(w * h); ins = new Float32Array(w * h);
+    for (var i = 0; i < w * h; i++) { hm[i] = (d[i * 4] * 256 + d[i * 4 + 1]) / 800; ins[i] = d[i * 4 + 2] > 127 ? 1 : 0; }
+    geo = new T.PlaneGeometry(w * 2.5, h * 2.5, w - 1, h - 1); geo.rotateX(-Math.PI / 2);
+    geo.setAttribute('inside', new T.BufferAttribute(ins, 1));
+    mat = new T.ShaderMaterial({
+      uniforms: { tSat: { value: tx.sat }, tHyp: { value: tx.hyp }, tRel: { value: tx.rel }, tSeam: { value: tx.seam }, mode: { value: 3.0 }, seams: { value: 1.0 }, ld: { value: new T.Vector3(-0.45, 0.8, -0.25).normalize() } },
+      vertexShader: 'attribute float inside; varying vec2 vUv; varying vec3 vN; varying float vIn; void main(){ vUv=uv; vN=normal; vIn=inside; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+      fragmentShader: 'uniform sampler2D tSat,tHyp,tRel,tSeam; uniform float mode; uniform float seams; uniform vec3 ld; varying vec2 vUv; varying vec3 vN; varying float vIn;' +
+        'void main(){ if(vIn<0.02) discard; float df=max(dot(normalize(vN),ld),0.0); vec3 pla=vec3(0.95,0.94,0.91); vec3 col;' +
+        'if(vIn<0.98){ col=pla*(0.45+0.4*df); } else {' +
+        ' if(mode<0.5){ col=pla*(0.28+0.8*df); } else { vec3 t = mode<1.5 ? texture2D(tRel,vUv).rgb*pla : (mode<2.5 ? texture2D(tHyp,vUv).rgb : texture2D(tSat,vUv).rgb); col=t*(0.62+0.5*df); }' +
+        ' col*=1.0-0.6*seams*texture2D(tSeam,vUv).r; }' +
+        ' gl_FragColor=vec4(col,1.0);}'
+    });
+    S.add(new T.Mesh(geo, mat));
+    aplicarVe(); aplicar();
+    document.getElementById('carga').remove();
+  };
+  img.src = D + 'altura.png';
+
+  function aplicarVe() {
+    if (!geo) return;
+    var k = st.ve / 1.3, p = geo.attributes.position.array, mx = 0, mi = 0;
+    for (var i = 0; i < hm.length; i++) { var z = ins[i] ? 5 + (hm[i] - 5) * k : 0; p[i * 3 + 1] = z; if (ins[i] && z > mx) { mx = z; mi = i; } }
+    geo.attributes.position.needsUpdate = true; geo.computeVertexNormals(); hmax = mx;
+    var x = p[mi * 3], zz = p[mi * 3 + 2];
+    hMark.geometry.setFromPoints([V(x, 0, zz), V(x, mx + 120, zz)]);
+    hLab.position.set(x, mx + 175, zz);
+    var t = (mx / 10).toFixed(1).replace('.', ',') + ' cm'; setLabel(hLab, t);
+    document.getElementById('hTxt').textContent = t;
+    draw();
+  }
+  function aplicar() {
+    if (mat) { mat.uniforms.mode.value = { pla: 0, rel: 1, hyp: 2, sat: 3 }[st.capa]; mat.uniforms.seams.value = st.costuras ? 1 : 0; }
+    med.visible = st.medidas; pr.visible = st.proyector;
+    R.setClearColor(st.capa === 'pla' ? 0x2a343c : 0x10161b);
+    document.querySelectorAll('[data-capa]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.capa === st.capa)); });
+    document.querySelectorAll('[data-tog]').forEach(function (b) { b.setAttribute('aria-pressed', String(!!st[b.dataset.tog])); });
+    draw();
+  }
+
+  // botones
+  document.querySelectorAll('[data-capa]').forEach(function (b) { b.addEventListener('click', function () { st.capa = b.dataset.capa; aplicar(); }); });
+  document.querySelectorAll('[data-tog]').forEach(function (b) { b.addEventListener('click', function () { st[b.dataset.tog] = !st[b.dataset.tog]; aplicar(); }); });
+  var VISTAS = { persp: { th: 0.35, ph: 0.62, r: 3300 }, cenital: { th: 0, ph: 1.55, r: 3600 }, rasante: { th: 0.95, ph: 0.16, r: 2600 }, costa: { th: -1.35, ph: 0.3, r: 2800 } };
+  document.querySelectorAll('[data-vista]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var k = b.dataset.vista;
+      if (k === 'proy') { cam = { th: 0.55, ph: 0.42, r: 8200, tx: 0, ty: 1350, tz: 0 }; st.proyector = true; aplicar(); }
+      else { cam = Object.assign({ tx: 0, ty: 0, tz: k === 'cenital' ? 0 : 60 }, VISTAS[k]); }
+      resize();
+    });
+  });
+  var ve = document.getElementById('ve');
+  ve.addEventListener('input', function () { st.ve = parseFloat(ve.value); document.getElementById('veTxt').textContent = st.ve.toFixed(1).replace('.', ',') + '×'; aplicarVe(); });
+
+  // gestos: arrastrar, mover, rueda, pellizco
+  var ptrs = {}, last = null;
+  function pan(dx, dy) { var s = cam.r / 900, ct = Math.cos(cam.th), sn = Math.sin(cam.th); cam.tx -= (dx * ct + dy * sn) * s; cam.tz -= (-dx * sn + dy * ct) * s; }
+  cv.addEventListener('pointerdown', function (e) { cv.setPointerCapture(e.pointerId); ptrs[e.pointerId] = { x: e.clientX, y: e.clientY }; last = null; cv.style.cursor = 'grabbing'; });
+  function up(e) { delete ptrs[e.pointerId]; last = null; cv.style.cursor = 'grab'; }
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  cv.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  cv.addEventListener('pointermove', function (e) {
+    var p = ptrs[e.pointerId]; if (!p) return;
+    var ids = Object.keys(ptrs);
+    if (ids.length === 2) {
+      p.x = e.clientX; p.y = e.clientY;
+      var a = ptrs[ids[0]], b = ptrs[ids[1]];
+      var cur = { d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      if (last) { cam.r = Math.min(9000, Math.max(250, cam.r * last.d / Math.max(cur.d, 1))); pan(cur.x - last.x, cur.y - last.y); }
+      last = cur;
+    } else {
+      var dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
+      if (e.shiftKey || e.buttons === 2) pan(dx, dy);
+      else { cam.th -= dx * 0.006; cam.ph = Math.min(1.55, Math.max(0.06, cam.ph + dy * 0.005)); }
+    }
+    place(); draw();
+  });
+  cv.addEventListener('wheel', function (e) { e.preventDefault(); cam.r = Math.min(9000, Math.max(250, cam.r * Math.exp(e.deltaY * 0.001))); place(); draw(); }, { passive: false });
+
+  new ResizeObserver(resize).observe(box);
+  resize();
+})();
+</script>
+</body>
+</html>
